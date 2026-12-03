@@ -86,9 +86,13 @@ public class Matchmaking {
         try {
             JsonObject rootObject = JsonParser.parseString(eventData).getAsJsonObject();
             JsonElement dataElement = rootObject.getAsJsonObject("OnJsonApiEvent_lol-matchmaking_v1_search").get("data");
+            // Some search events carry a non-object data payload (array/primitive); ignore quietly
+            // instead of throwing + spamming the log every tick while in queue.
+            if (dataElement == null || !dataElement.isJsonObject()) {
+                return null;
+            }
             return new Gson().fromJson(dataElement, Matchmaking.class);
         } catch (Exception e) {
-            e.printStackTrace();
             return null;
         }
     }

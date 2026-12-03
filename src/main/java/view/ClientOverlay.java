@@ -79,6 +79,7 @@ public class ClientOverlay extends JWindow {
     private Boolean lastClickThrough; // null until first applied
     private ClientOverlay besideLeftOf; // if set + visible, sit to its left (shared bottom-right corner)
     private int besideGap;
+    private int geomLogTick; // debug: throttle for the geometry log
 
     public ClientOverlay(OverlayCard content, Anchor anchor, int margin, BooleanSupplier visibleWhen) {
         this.card = content;
@@ -200,7 +201,8 @@ public class ClientOverlay extends JWindow {
         }
 
         Point mouse = MouseInfo.getPointerInfo().getLocation();
-        boolean within = getBounds().contains(mouse);
+        Rectangle bnds = getBounds();
+        boolean within = bnds.contains(mouse);
 
         // Hover opacity (mouse anywhere within the overlay bounds).
         if (within != hovered) {
@@ -208,35 +210,14 @@ public class ClientOverlay extends JWindow {
             card.setOpacity(hovered ? hoveredOpacity : unhoveredOpacity);
         }
 
-        // Click-through everywhere EXCEPT over an interactive control (or while dragging, so the glass
-        // pane can capture the drag from anywhere). Empty card / title / labels pass clicks to the client.
-        boolean overInteractable = false;
-        if (within) {
-            Point rel = new Point(mouse);
-            SwingUtilities.convertPointFromScreen(rel, getContentPane());
-            Component deep = SwingUtilities.getDeepestComponentAt(getContentPane(), rel.x, rel.y);
-            overInteractable = isInteractable(deep);
-        }
-        boolean clickThrough = !dragging && !overInteractable;
+        // Interactive whenever the cursor is within the overlay bounds; click-through otherwise (and
+        // while dragging, the glass pane captures anywhere). Robust: the earlier per-control hit-test
+        // could miss, leaving the whole overlay click-through so toggles never received clicks.
+        boolean clickThrough = !dragging && !within;
         if (lastClickThrough == null || clickThrough != lastClickThrough) {
             lastClickThrough = clickThrough;
             ClientWindow.setClickThrough(selfHwnd, clickThrough);
         }
-    }
-
-    /** An interactive control (or a descendant of one) that should capture clicks, vs. inert card/labels. */
-    private static boolean isInteractable(Component c) {
-        while (c != null) {
-            if (c instanceof javax.swing.AbstractButton
-                    || c instanceof ToggleSwitch
-                    || c instanceof javax.swing.JSpinner
-                    || c instanceof javax.swing.text.JTextComponent
-                    || c instanceof javax.swing.JComboBox) {
-                return c.isEnabled();
-            }
-            c = c.getParent();
-        }
-        return false;
     }
 
     private void hideOverlay() {

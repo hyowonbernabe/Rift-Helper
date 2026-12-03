@@ -1660,6 +1660,9 @@ public class RiftHelperMainController {
 
         socketReader.subscribe("OnJsonApiEvent_lol-matchmaking_v1_search", eventData -> {
             Matchmaking matchmaking = Matchmaking.parseFromJson(eventData);
+            if (matchmaking == null || matchmaking.getReadyCheck() == null) {
+                return; // non-ready-check search event; nothing to do
+            }
             ReadyCheck readyCheck = matchmaking.getReadyCheck();
 
             if (readyCheck.getState().equals("InProgress")) {
@@ -1696,6 +1699,9 @@ public class RiftHelperMainController {
 
         socketReader.subscribe("OnJsonApiEvent_lol-matchmaking_v1_search", eventData -> {
             Matchmaking matchmaking = Matchmaking.parseFromJson(eventData);
+            if (matchmaking == null || matchmaking.getReadyCheck() == null) {
+                return; // non-ready-check search event; nothing to do
+            }
             ReadyCheck readyCheck = matchmaking.getReadyCheck();
 
             if (readyCheck.getState().equals("InProgress")) {
